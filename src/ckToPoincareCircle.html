@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Standard Embedding</title>
+    <script type="text/javascript" src="../lib/Cindy.js"></script>
+    <script type="text/javascript" src="../lib/CindyGL.js"></script>
+    <style>
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.5rem;
+        padding: 2rem;
+      }
+      button {
+        color: #f1f5f9;
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 5px 10px;cursor: pointer;outline: none;
+      }
+      button:hover {
+        background: #334155;
+        border-color: #60a5fa;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+    </style>
+  </head>
+  <body style="font-family: Arial">
+    <script id="csmousedown" type="text/x-cindyscript">
+      dgs3dHandleMouseDown()
+    </script>
+    <script id="csmouseup" type="text/x-cindyscript">
+      dgs3dHandleMouseUp()
+    </script>
+    <script id="csinit" type="text/x-cindyscript">
+      dgs3dPrepare();
+      zoom = 1.0;
+      updateZoom():=(
+        if(zoom>5,zoom=5);
+        if(zoom<0.2,zoom=0.2);
+        zoom3d(zoom);
+        dgs3dHandleZoom(zoom);
+      );
+      cgl3d.defaults:"sphereSize" = 0.1;
+      cgl3d.defaults:"cylinderSize" = 0.05;
+      // cube as bounding region
+      dgs3dClipPoint = dgs3dClipPointNone;
+      dgs3dClipLine = dgs3dClipLineCube;
+      dgs3dClipCurve = dgs3dClipSurface = dgs3dClipSurfaceCube;
+
+      pointColor = "yellow";
+      ckCenterColor = "red";
+      ckLineColor = (0.5,0.5,0);
+      poincareCenterColor = "cyan";
+      poincarePointColor = "white";
+      poincareLineColor = (0,0.5,0.5);
+
+      s = quadric3d(((1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,-1)));
+      f = quadric3d(((1,0,0,0),(0,1,0,0),(0,0,1,1),(0,0,1,0)),visible->false);
+      f2 = quadric3d(((0.25,0,0,0),(0,0.25,0,0),(0,0,1,1),(0,0,1,0)),visible->false);
+      embeddingPlane = plane3d((0,0,1,1),alpha->0.8);
+      disk = meet3d(embeddingPlane,f,color->"gray");
+      disk2 = meet3d(embeddingPlane,f2,color->"gray");
+      Pinf = point3d((0,0,1,0),color->pointColor);
+      Ppole = point3d((0,0,1,1),color->poincarePointColor);
+
+      ckToSphere(p):=(
+        (p_1,p_2,if(p_4<0,1,-1)*sqrt(p_4^2-p_1^2-p_2^2),p_4)
+      );
+      sphereToPoincare(p):=(
+        // a*(0,0,1,1) + (p1,p2,p3,p4) = (*,*,-x,x)
+        // p3+a = -(p4+a) = -p4 -a -> a = -(p3+p4)/2
+        p - 0.5*(p_3+p_4)*(0,0,1,1);
+      );
+      poincareToSphere(p):=(
+        // a * (0,0,1,1) + (p1,p2,p3,p4) = (x,y,z,w) s.t. x^2+y^2+z^2-w^2 = 0
+        // p1^2+p2^2 + (p3+a)^2 - (p4+a)^2 = p1^2+p2^2+p3^3-p4^2+ 2*a*p3-2*a*p4 +a^2-a^2
+        // -> a = (p1^2+p2^2+p3^3-p4^2)/(2*(p4-p3))
+        p + 0.5*(p_1^2+p_2^2+p_3^2-p_4^2)/(p_4-p_3)*(0,0,1,1);
+      );
+      sphereToCK(p):=(
+        // a*(0,0,1,0) + (p1,p2,p3,p4) = (*,*,-x,x)
+        // p3+a = -p4 -> a = -(p3+p4)
+        p - (p_3+p_4)*(0,0,1,0);
+      );
+      ckToPoincare(coords):=(
+        sphereToPoincare(ckToSphere(coords));
+      );
+      poincareToCK(coords):=(
+        sphereToCK(poincareToSphere(coords));
+      );
+
+      P = pointOnPlane3d(embeddingPlane,(0,-0.5,-1,1),color->ckCenterColor);
+      Q = pointOnPlane3d(embeddingPlane,(0,0.5,-1,1),color->pointColor);
+      dgs3dRestrictMovableToSphere(Q,(0,0,-1,1),1);
+      X = pointOnPlane3d(embeddingPlane,ckToPoincare(P.coords),color->poincareCenterColor);
+      dgs3dRestrictMovableToSphere(X,(0,0,-1,1),2);
+      Y = pointOnPlane3d(embeddingPlane,ckToPoincare(Q.coords),color->poincarePointColor);
+      dgs3dRestrictMovableToSphere(Y,(0,0,-1,1),2);
+      P.postDrag = (newCoords) => (
+        dsg3dMovePoint(X,ckToPoincare(newCoords));
+      );
+      Q.postDrag = (newCoords) => (
+        dsg3dMovePoint(Y,ckToPoincare(newCoords));
+      );
+      X.postDrag = (newCoords) => (
+        dsg3dMovePoint(P,poincareToCK(newCoords));
+      );
+      Y.postDrag = (newCoords) => (
+        dsg3dMovePoint(Q,poincareToCK(newCoords));
+      );
+
+      sCK = dgs3dQuadricInPencil(f,dgs3dTangentCone(f,P,visible->false),Q,visible->false);
+      cCK = meet3d(embeddingPlane,sCK);
+
+      // find three points on CK circle
+      (A,B,C) = dgs3dNewPointSet((cCK)=>(
+        regional(M,T,Z,coeffs,a,b,c,D,y1,y2,x1);
+        (M,T) = dsg3dConicAsMatrixAndTrafo(cCK);
+        T = inverse(T);
+        Z = adjoint3(M)_3; // center point
+        Z = Z_(1,2)/Z_3;
+        // xx xy xz yy yz zz
+        coeffs = dgs3dConicCoefficientVector(M);
+        // 1. find y s.t. (x0,y,1) * M * (x0,y,1) = 0
+        a = coeffs_4;
+        b = 0.5*(coeffs_2*Z_1 + coeffs_5);
+        c = coeffs_1*Z_1*Z_1 + coeffs_3*Z_1 + coeffs_6;
+        D = b*b - a*c;
+        y1 = (-b+sqrt(D))/a;
+        y2 = (-b-sqrt(D))/a;
+        // 2. find x s.t. (x,y0,1) * M * (x,y0,1) = 0
+        a = coeffs_1;
+        b = 0.5*(coeffs_2*Z_2 + coeffs_3);
+        c = coeffs_4*Z_2*Z_2 + coeffs_5*Z_2 + coeffs_6;
+        D = b*b - a*c;
+        x1 = (-b+sqrt(D))/a;
+        apply(((Z_1,y1,1),(Z_1,y2,1),(x1,Z_2,1)),T*append(#,0));
+      ),[cCK],3,visible->false).children;
+      correctOuterPoints(pSphere,pBK,M,Q):=(
+        regional(polar,flip);
+        if(M_1^2+M_2^2<M_4^2,pSphere, // center outside circle?
+          // check if sample-point is on same side of polar as Q
+          polar = (M_1,M_2,-M_4);
+          if(((polar*pBK_(1,2,4) > 0) == (polar*Q_(1,2,4) > 0)),
+            pSphere_3 = -pSphere_3;
+          );
+          pSphere
+        );
+      );
+      // circle on sphere
+      S1 = dgs3dNewPoint((p,M,Q)=>(
+        correctOuterPoints(ckToSphere(p),p,M,Q);
+      ),[A,P,Q],visible->false);
+      S2 = dgs3dNewPoint((p,M,Q)=>(
+        correctOuterPoints(ckToSphere(p),p,M,Q);
+      ),[B,P,Q],visible->false);
+      S3 = dgs3dNewPoint((p,M,Q)=>(
+        correctOuterPoints(ckToSphere(p),p,M,Q);
+      ),[C,P,Q],visible->false);
+      cSphere = circle3d(S1,S2,S3);
+      // poincare circle
+      Y1 = dgs3dNewPoint((p)=>(
+        sphereToPoincare(p);
+      ),[S1],visible->false);
+      Y2 = dgs3dNewPoint((p)=>(
+        sphereToPoincare(p);
+      ),[S2],visible->false);
+      Y3 = dgs3dNewPoint((p)=>(
+        sphereToPoincare(p);
+      ),[S3],visible->false);
+      cPoincare = circle3d(Y1,Y2,Y3);
+      cone1 = dgs3dConeByConicPoint(cSphere,Ppole,color->"green",alpha->0.33);
+      cone1.clippingRegion = dsg3dRestrictSurfaceToHalfSpace(
+          dsg3dRestrictSurfaceToHalfSpace(dgs3dClipSurface,(0,0,1,-1)),(0,0,-1,-1)
+      );
+
+      // (x y w) -> (x+i*y w)
+      // M R: C = M(1-d^2)/(1-|M|^2d^2) where d = |(R-M)/(1-conj(M)R)| in CP^1
+
+      resetCoords():=(
+        // TODO: replace with reset in cgl.cjs once implemented
+        cgl3d.spaceTransform = ((1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,1));
+        cgl3d.renderTransform = ((1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,1));
+        zoom = 1;
+        zoom3d(zoom);
+        dgs3dHandleZoom(zoom);
+      );
+    </script>
+    <script id="csdraw" type="text/x-cindyscript">
+      dgs3dPreFrame();
+      render3d();
+    </script>
+
+  <div>Standard Embedding: 3D-View</div>
+  <div id="CSCanvas" style="border: 0px"></div>
+  <div>
+    <button onclick="resetCoords()">Reset Rotation</button>
+  </div>
+
+    <script type="text/javascript">
+      function resetCoords() {
+        cdy.evokeCS("resetCoords()");
+      }
+      
+      // zoom using mouse wheel, inverted direction for compatability with old raycaster script
+      window.addEventListener("wheel", // use only sign as value range may differ depending on browser
+        event => cdy.evokeCS(`zoom=zoom*${Math.pow(0.95,Math.sign(event.deltaY))};updateZoom();`)
+      );
+      const cdy = CindyJS({
+        canvasname: "CSCanvas",
+        scripts: "cs*",
+        ports: [
+          {
+            id: "CSCanvas",
+            width: 512,
+            height: 512,
+            transform: [{ visibleRect: [-3, -3, 3, 3] }],
+          },
+        ],
+        import: {
+          "init": ["../lib/cgl3d.cjs","../lib/dgs.cjs"]
+        }
+      });
+    </script>
+  </body>
+</html>
