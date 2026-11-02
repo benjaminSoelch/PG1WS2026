@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Standard Embedding</title>
+    <title>Beltrami-Klein to Poincaré: Lines</title>
     <script type="text/javascript" src="../lib/Cindy.js"></script>
     <script type="text/javascript" src="../lib/CindyGL.js"></script>
     <style>
@@ -61,12 +61,9 @@
       poincarePointColor = "white";
       poincareLineColor = (0,0.5,0.5);
 
-      s = quadric3d(((1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,-1)));
-      f = quadric3d(((1,0,0,0),(0,1,0,0),(0,0,1,1),(0,0,1,0)),visible->false);
-      f2 = quadric3d(((0.25,0,0,0),(0,0.25,0,0),(0,0,1,1),(0,0,1,0)),visible->false);
-      embeddingPlane = plane3d((0,0,1,1),alpha->0.8);
-      disk = meet3d(embeddingPlane,f,color->"gray");
-      disk2 = meet3d(embeddingPlane,f2,color->"gray");
+      s = quadric3d(((1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,-1)),alpha->0.33);
+      embeddingPlane = plane3d((0,0,1,0),alpha->0.8);
+      disk = meet3d(embeddingPlane,s,color->"gray");
       Pinf = point3d((0,0,1,0),color->pointColor);
       Ppole = point3d((0,0,1,1),color->poincarePointColor);
 
@@ -74,9 +71,9 @@
         (p_1,p_2,if(p_4<0,1,-1)*sqrt(p_4^2-p_1^2-p_2^2),p_4)
       );
       sphereToPoincare(p):=(
-        // a*(0,0,1,1) + (p1,p2,p3,p4) = (*,*,-x,x)
-        // p3+a = -(p4+a) = -p4 -a -> a = -(p3+p4)/2
-        p - 0.5*(p_3+p_4)*(0,0,1,1);
+        // a*(0,0,1,1) + (p1,p2,p3,p4) = (*,*,0,x)
+        // p3+a = 0 -> a = -p3
+        p - p_3*(0,0,1,1);
       );
       poincareToSphere(p):=(
         // a * (0,0,1,1) + (p1,p2,p3,p4) = (x,y,z,w) s.t. x^2+y^2+z^2-w^2 = 0
@@ -85,9 +82,9 @@
         p + 0.5*(p_1^2+p_2^2+p_3^2-p_4^2)/(p_4-p_3)*(0,0,1,1);
       );
       sphereToCK(p):=(
-        // a*(0,0,1,0) + (p1,p2,p3,p4) = (*,*,-x,x)
-        // p3+a = -p4 -> a = -(p3+p4)
-        p - (p_3+p_4)*(0,0,1,0);
+        // a*(0,0,1,0) + (p1,p2,p3,p4) = (*,*,0,x)
+        // p3+a = 0 -> a = -p3
+        p - p_3*(0,0,1,0);
       );
       ckToPoincare(coords):=(
         sphereToPoincare(ckToSphere(coords));
@@ -97,9 +94,9 @@
       );
 
       P = pointOnPlane3d(embeddingPlane,(0,-0.5,-1,1),color->pointColor);
-      dgs3dRestrictMovableToSphere(P,(0,0,-1,1),1);
+      dgs3dRestrictMovableToSphere(P,(0,0,0,1),1);
       Q = pointOnPlane3d(embeddingPlane,(0,0.5,-1,1),color->pointColor);
-      dgs3dRestrictMovableToSphere(Q,(0,0,-1,1),1);
+      dgs3dRestrictMovableToSphere(Q,(0,0,0,1),1);
       R = dgs3dNewPoint((p)=>(
         ckToSphere(p);
       ),[P],color->pointColor);
@@ -107,9 +104,9 @@
         ckToSphere(p);
       ),[Q],color->pointColor);
       X = pointOnPlane3d(embeddingPlane,ckToPoincare(P.coords),color->poincarePointColor);
-      dgs3dRestrictMovableToSphere(X,(0,0,-1,1),2);
+      dgs3dRestrictMovableToSphere(X,(0,0,0,1),1);
       Y = pointOnPlane3d(embeddingPlane,ckToPoincare(Q.coords),color->poincarePointColor);
-      dgs3dRestrictMovableToSphere(Y,(0,0,-1,1),2);
+      dgs3dRestrictMovableToSphere(Y,(0,0,0,1),1);
       P.postDrag = (newCoords) => (
         dsg3dMovePoint(X,ckToPoincare(newCoords));
       );
@@ -124,27 +121,21 @@
       );
 
       l = join3d(P,Q,color->ckLineColor);
-      l.clippingRegion = dsg3dRestrictLineToSphere(dgs3dClipLine,(0,0,-1),1);
+      l.clippingRegion = dsg3dRestrictLineToSphere(dgs3dClipLine,(0,0,0),1);
 
       pP = join3d(P,Pinf,color->pointColor);
       pP.clippingRegion = dsg3dRestrictLineToHalfSpace(dgs3dClipLine,(0,0,1,-1));
       pQ = join3d(Q,Pinf,color->pointColor);
       pQ.clippingRegion = dsg3dRestrictLineToHalfSpace(dgs3dClipLine,(0,0,1,-1));
-
       pX = join3d(X,Ppole,color->poincarePointColor);
-      pX.clippingRegion = dsg3dRestrictLineToHalfSpace(
-        dsg3dRestrictLineToHalfSpace(dgs3dClipLine,(0,0,1,-1)),(0,0,-1,-1)
-      );
+      pX.clippingRegion = dsg3dRestrictLineToSphere(dgs3dClipLine,(0,0,0),1);
       pY = join3d(Y,Ppole,color->poincarePointColor);
-      pY.clippingRegion = dsg3dRestrictLineToHalfSpace(
-          dsg3dRestrictLineToHalfSpace(dgs3dClipLine,(0,0,1,-1)),(0,0,-1,-1)
-      );
+      pY.clippingRegion = dsg3dRestrictLineToSphere(dgs3dClipLine,(0,0,0),1);
+
       poincareLine(P,Q):=(
         regional(M,a);
         // polar of line joining the CK-points
         M = ((1,0,0),(0,1,0),(0,0,-1))*cross(poincareToCK(P)_(1,2,4),poincareToCK(Q)_(1,2,4));
-        // scale up by factor of 2
-        M_3 = M_3 * 0.5;
         // circle with center M through P, scaled such that infinite M degenerates to line
         // ((M3,0,-M1),(0,M3,-M2),(-M1,-M2,a))*P = 0
         a = (2*(M_1*P_1*P_4+M_2*P_2*P_4)-M_3*(P_1*P_1+P_2*P_2))/(P_4*P_4);
@@ -153,7 +144,7 @@
       poincareLine = dgs3dNewConic((P,Q)=>(
         poincareLine(P,Q)
       ),[X,Y],color->poincareLineColor);
-      poincareLine.clippingRegion = dsg3dRestrictSurfaceToSphere(dgs3dClipCurve,(0,0,-1),2);
+      poincareLine.clippingRegion = dsg3dRestrictSurfaceToSphere(dgs3dClipCurve,(0,0,0),1);
 
       resetCoords():=(
         // TODO: replace with reset in cgl.cjs once implemented
@@ -169,7 +160,7 @@
       render3d();
     </script>
 
-  <div>Standard Embedding: 3D-View</div>
+  <div>Beltrami-Klein to Poincaré: Lines</div>
   <div id="CSCanvas" style="border: 0px"></div>
   <div>
     <button onclick="resetCoords()">Reset Rotation</button>
