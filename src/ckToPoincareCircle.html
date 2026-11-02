@@ -183,9 +183,6 @@
           dsg3dRestrictSurfaceToHalfSpace(dgs3dClipSurface,(0,0,1,-1)),(0,0,-1,-1)
       );
 
-      // (x y w) -> (x+i*y w)
-      // M R: C = M(1-d^2)/(1-|M|^2d^2) where d = |(R-M)/(1-conj(M)R)| in CP^1
-
       resetCoords():=(
         // TODO: replace with reset in cgl.cjs once implemented
         cgl3d.spaceTransform = ((1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,1));
