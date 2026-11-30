@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Stereographic Projection</title>
+    <script type="text/javascript" src="../lib/Cindy.js"></script>
+    <script type="text/javascript" src="../lib/CindyGL.js"></script>
+    <style>
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        background: #0f172a;
+        color: #e2e8f0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 1.5rem;
+        padding: 2rem;
+      }
+      button {
+        color: #f1f5f9;
+        background: #1e293b;
+        border: 1px solid #334155;
+        border-radius: 8px;
+        padding: 5px 10px;cursor: pointer;outline: none;
+      }
+      button:hover {
+        background: #334155;
+        border-color: #60a5fa;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+    </style>
+  </head>
+  <body style="font-family: Arial">
+    <script id="csmousedown" type="text/x-cindyscript">
+      dgs3dHandleMouseDown()
+    </script>
+    <script id="csmouseup" type="text/x-cindyscript">
+      dgs3dHandleMouseUp()
+    </script>
+    <script id="csinit" type="text/x-cindyscript">
+      dgs3dPrepare();
+      zoom = 1.0;
+      updateZoom():=(
+        if(zoom>5,zoom=5);
+        if(zoom<0.2,zoom=0.2);
+        zoom3d(zoom);
+        dgs3dHandleZoom(zoom);
+      );
+      cgl3d.defaults:"sphereSize" = 0.1;
+      cgl3d.defaults:"cylinderSize" = 0.05;
+      // cube as bounding region
+      dgs3dClipPoint = dgs3dClipPointNone;
+      dgs3dClipLine = dgs3dClipLineCube;
+      dgs3dClipCurve = dgs3dClipSurface = dgs3dClipSurfaceCube;
+
+      planePointColor = "white";
+      planeColor = "white";
+      spherePointColor = "yellow";
+      projectionColor = "cyan";
+      badCenterColor = "red";
+
+      s = quadric3d(((1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,-1)));
+      embeddingPlane = plane3d((0,0,1,1),alpha->0.8,color->planeColor);
+      Ppole = pointOnQuadric3d(s,(0,0,1,1),color->projectionColor,size->0.07);
+
+      sphereToPoincare(p):=(
+        regional(O);
+        O = Ppole.coords;
+        // a*(o1,o2,o3,o4) + (p1,p2,p3,p4) = (*,*,-x,x)
+        // p3+a*o3 = -(p4+a*o4) = -p4 -a*o4 -> a = -(p3+p4)/(o3+o4)
+        p*(O_3+O_4) - (p_3+p_4)*O;
+      );
+      poincareToSphere(p):=(
+        regional(O);
+        O = Ppole.coords;
+        // a * (o1,o2,o3,o4) + (p1,p2,p3,p4) = (x,y,z,w) s.t. x^2+y^2+z^2-w^2 = 0
+        // (p1+a*o1)^2+(p2+a*o2)^2 + (p3+a*o3)^2 - (p4+a*o4)^2 = p1^2+p2^2+p3^3-p4^2+ 2*a*o1*p1 + 2*a*o2*p2+2*a*o3*p3-2*a*o4*p4 + (o1^2+o2^2+o3^2-o4^2)
+        // -> a = (p1^2+p2^2+p3^3-p4^2)/(2*(p4*o4-p3*o3-p2*o2-p1*o1))
+        p*(p_4*O_4-p_3*O_3-p_2*O_2-p_1*O_1) + 0.5*(p_1^2+p_2^2+p_3^2-p_4^2)*O;
+      );
+
+      X = pointOnPlane3d(embeddingPlane,(1,0,0,1),color->planePointColor);
+      Y = pointOnPlane3d(embeddingPlane,(0,1,0,1),color->planePointColor);
+      Z = pointOnPlane3d(embeddingPlane,(0.51,0.51,0,1),color->planePointColor);
+      P = pointOnQuadric3d(s,poincareToSphere(X.coords),color->spherePointColor);
+      Q = pointOnQuadric3d(s,poincareToSphere(Y.coords),color->spherePointColor);
+      R = pointOnQuadric3d(s,poincareToSphere(Z.coords),color->spherePointColor);
+      P.postDrag = (newCoords) => (
+        if(sqLen(normalize(Ppole.coords)-normalize(newCoords))<1e-4, // P=pole
+          // swap P and R / X and Z
+          dgs3dMovePoint(P,R.coords);
+          dgs3dMovePoint(R,newCoords);
+          dgs3dMovePoint(X,Z.coords); // position of Z does not matter in line-mode
+          lineMode();
+        ,
+          if(shouldExitLineMode(),circleMode());
+          dgs3dMovePoint(X,sphereToPoincare(newCoords));
+        )
+      );
+      Q.postDrag = (newCoords) => (
+        if(sqLen(normalize(Ppole.coords)-normalize(newCoords))<1e-4, // Q=pole
+          // swap Q and R / Y and Z
+          dgs3dMovePoint(Q,R.coords);
+          dgs3dMovePoint(R,newCoords);
+          dgs3dMovePoint(Y,Z.coords); // position of Z does not matter in line-mode
+          lineMode();
+        ,
+          if(shouldExitLineMode(),circleMode());
+          dgs3dMovePoint(Y,sphereToPoincare(newCoords));
+        );
+      );
+      R.postDrag = (newCoords) => (
+        if(sqLen(normalize(Ppole.coords)-normalize(newCoords))<1e-4, // R=pole
+          lineMode();
+        ,
+          if(shouldExitLineMode(),circleMode());
+          dgs3dMovePoint(Z,sphereToPoincare(newCoords));
+        )
+      );
+      X.postDrag = (newCoords) => (
+        dgs3dMovePoint(P,poincareToSphere(newCoords));
+      );
+      Y.postDrag = (newCoords) => (
+        dgs3dMovePoint(Q,poincareToSphere(newCoords));
+      );
+      Z.postDrag = (newCoords) => (
+        dgs3dMovePoint(R,poincareToSphere(newCoords));
+      );
+      Ppole.postDrag = (newCoords) => (
+        dgs3dUpdateColor(Ppole,color->badCenterColor);
+        dgs3dUpdateColor(projectionCone,color->badCenterColor);
+        dgs3dMovePoint(X,sphereToPoincare(P.coords));
+        dgs3dMovePoint(Y,sphereToPoincare(Q.coords));
+        dgs3dMovePoint(Z,sphereToPoincare(R.coords));
+      );
+
+      lineMode = false;
+      c1 = circle3d(X,Y,Z,color->planePointColor);
+      l1 = join3d(X,Y,color->planePointColor,visible->false);
+      c2 = circle3d(P,Q,R,color->spherePointColor);
+      projectionCone = dgs3dConeByConicPoint(c2,Ppole,color->projectionColor);
+      projectionCone.clippingRegion = dgs3dRestrictSurfaceToHalfSpace(dgs3dClipSurface,(0,0,-1,-1));
+      projectionPlane = join3d(Ppole,P,Q,color->projectionColor,visible->false);
+      projectionPlane.clippingRegion = dgs3dRestrictSurfaceToHalfSpace(dgs3dClipSurface,(0,0,-1,-1));
+      dgs3dUpdateColor(projectionCone,visible->true);
+
+      shouldExitLineMode():=(
+        if(sqLen(normalize(Ppole.coords)-normalize(P.coords))<1e-4,
+          false
+        ,if(sqLen(normalize(Ppole.coords)-normalize(Q.coords))<1e-4,
+          false
+        ,if(sqLen(normalize(Ppole.coords)-normalize(R.coords))<1e-4,
+          false
+        ,
+          true
+        )));
+      );
+      lineMode() := (
+        lineMode = true;
+        dgs3dUpdateColor(c1,visible->false);
+        dgs3dUpdateColor(l1,visible->true);
+        dgs3dUpdateColor(Z,visible->false);
+        dgs3dUpdateColor(projectionCone,visible->false);
+        dgs3dUpdateColor(projectionPlane,visible->coneVisible);
+      );
+      circleMode() := (
+        lineMode = false;
+        dgs3dUpdateColor(c1,visible->true);
+        dgs3dUpdateColor(l1,visible->false);
+        dgs3dUpdateColor(Z,visible->true);
+        dgs3dUpdateColor(projectionCone,visible->coneVisible);
+        dgs3dUpdateColor(projectionPlane,visible->false);
+      );
+
+      resetPole():=(
+        dgs3dMovePoint(Ppole,(0,0,1,1));
+        dgs3dUpdateColor(Ppole,color->projectionColor);
+        dgs3dUpdateColor(projectionCone,color->projectionColor);
+        dgs3dMovePoint(X,sphereToPoincare(P.coords));
+        dgs3dMovePoint(Y,sphereToPoincare(Q.coords));
+        dgs3dMovePoint(Z,sphereToPoincare(R.coords));
+      );
+      resetCoords():=(
+        // TODO: replace with reset in cgl.cjs once implemented
+        cgl3d.spaceTransform = ((1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,1));
+        cgl3d.renderTransform = ((1,0,0,0),(0,1,0,0),(0,0,1,0),(0,0,0,1));
+        zoom = 1;
+        zoom3d(zoom);
+        dgs3dHandleZoom(zoom);
+      );
+      coneVisible=true;
+      toggleCone():=(
+        dgs3dUpdateColor(projectionCone,visible->coneVisible=!coneVisible);
+      );
+      sqLen(p):=(p*p);
+      switchToLineMode():=(
+        regional(closest,linePt);
+        closest = P;
+        linePt = X;
+        if(sqLen(normalize(Q.coords)-normalize(Ppole.coords))<sqLen(normalize(closest.coords)-normalize(Ppole.coords)),closest=Q;linePt=Y);
+        if(sqLen(normalize(R.coords)-normalize(Ppole.coords))<sqLen(normalize(closest.coords)-normalize(Ppole.coords)),closest=R;linePt=Z);
+        print(apply((closest,P,Q,R,linePt,X,Y,Z),#.coords));
+        // swap coords of R and closest
+        if(closest.coords != R.coords,
+          dgs3dMovePoint(closest,R.coords);
+          dgs3dMovePoint(linePt,Z.coords);
+          (closest,linePt) = (R,Z);
+        );
+        print(apply((closest,P,Q,R,linePt,X,Y,Z),#.coords));
+        dgs3dMovePoint(closest,Ppole.coords);
+        dgs3dUpdateColor(linePt,visible->false);
+        lineMode();
+      );
+    </script>
+    <script id="csdraw" type="text/x-cindyscript">
+      dgs3dPreFrame();
+      render3d();
+    </script>
+
+  <div>Stereographic Projection</div>
+  <div id="CSCanvas" style="border: 0px"></div>
+  <div>
+    <button onclick="resetCoords()">Reset Rotation</button>
+    <button onclick="resetPole()">Reset Pole</button>
+    <button onclick="toggleCone()">Toggle Cone</button>
+    <button onclick="lineMode()">Line Mode</button>
+  </div>
+
+    <script type="text/javascript">
+      function resetCoords() {
+        cdy.evokeCS("resetCoords()");
+      }
+      function resetPole() {
+        cdy.evokeCS("resetPole()");
+      }
+      function toggleCone() {
+        cdy.evokeCS("toggleCone()");
+      }
+      function lineMode() {
+        cdy.evokeCS("switchToLineMode()");
+      }
+      
+      // zoom using mouse wheel, inverted direction for compatability with old raycaster script
+      window.addEventListener("wheel", // use only sign as value range may differ depending on browser
+        event => cdy.evokeCS(`zoom=zoom*${Math.pow(0.95,Math.sign(event.deltaY))};updateZoom();`)
+      );
+      const cdy = CindyJS({
+        canvasname: "CSCanvas",
+        scripts: "cs*",
+        ports: [
+          {
+            id: "CSCanvas",
+            width: 512,
+            height: 512,
+            transform: [{ visibleRect: [-3, -3, 3, 3] }],
+          },
+        ],
+        import: {
+          "init": ["../lib/cgl3d.cjs","../lib/dgs.cjs"]
+        }
+      });
+    </script>
+  </body>
+</html>
