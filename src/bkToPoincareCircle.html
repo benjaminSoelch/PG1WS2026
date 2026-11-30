@@ -106,16 +106,16 @@
       Y = pointOnPlane3d(embeddingPlane,ckToPoincare(Q.coords),color->poincarePointColor);
       dgs3dRestrictMovableToSphere(Y,(0,0,-1,1),2);
       P.postDrag = (newCoords) => (
-        dsg3dMovePoint(X,ckToPoincare(newCoords));
+        dgs3dMovePoint(X,ckToPoincare(newCoords));
       );
       Q.postDrag = (newCoords) => (
-        dsg3dMovePoint(Y,ckToPoincare(newCoords));
+        dgs3dMovePoint(Y,ckToPoincare(newCoords));
       );
       X.postDrag = (newCoords) => (
-        dsg3dMovePoint(P,poincareToCK(newCoords));
+        dgs3dMovePoint(P,poincareToCK(newCoords));
       );
       Y.postDrag = (newCoords) => (
-        dsg3dMovePoint(Q,poincareToCK(newCoords));
+        dgs3dMovePoint(Q,poincareToCK(newCoords));
       );
 
       sCK = dgs3dQuadricInPencil(f,dgs3dTangentCone(f,P,visible->false),Q,visible->false);
@@ -124,7 +124,7 @@
       // find three points on CK circle
       (A,B,C) = dgs3dNewPointSet((cCK)=>(
         regional(M,T,Z,coeffs,a,b,c,D,y1,y2,x1);
-        (M,T) = dsg3dConicAsMatrixAndTrafo(cCK);
+        (M,T) = dgs3dConicAsMatrixAndTrafo(cCK);
         T = inverse(T);
         Z = adjoint3(M)_3; // center point
         Z = Z_(1,2)/Z_3;
@@ -179,8 +179,8 @@
       ),[S3],visible->false);
       cPoincare = circle3d(Y1,Y2,Y3);
       cone1 = dgs3dConeByConicPoint(cSphere,Ppole,color->"green",alpha->0.33);
-      cone1.clippingRegion = dsg3dRestrictSurfaceToHalfSpace(
-          dsg3dRestrictSurfaceToHalfSpace(dgs3dClipSurface,(0,0,1,-1)),(0,0,-1,-1)
+      cone1.clippingRegion = dgs3dRestrictSurfaceToHalfSpace(
+          dgs3dRestrictSurfaceToHalfSpace(dgs3dClipSurface,(0,0,1,-1)),(0,0,-1,-1)
       );
 
       resetCoords():=(

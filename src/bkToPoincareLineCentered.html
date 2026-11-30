@@ -108,29 +108,29 @@
       Y = pointOnPlane3d(embeddingPlane,ckToPoincare(Q.coords),color->poincarePointColor);
       dgs3dRestrictMovableToSphere(Y,(0,0,0,1),1);
       P.postDrag = (newCoords) => (
-        dsg3dMovePoint(X,ckToPoincare(newCoords));
+        dgs3dMovePoint(X,ckToPoincare(newCoords));
       );
       Q.postDrag = (newCoords) => (
-        dsg3dMovePoint(Y,ckToPoincare(newCoords));
+        dgs3dMovePoint(Y,ckToPoincare(newCoords));
       );
       X.postDrag = (newCoords) => (
-        dsg3dMovePoint(P,poincareToCK(newCoords));
+        dgs3dMovePoint(P,poincareToCK(newCoords));
       );
       Y.postDrag = (newCoords) => (
-        dsg3dMovePoint(Q,poincareToCK(newCoords));
+        dgs3dMovePoint(Q,poincareToCK(newCoords));
       );
 
       l = join3d(P,Q,color->ckLineColor);
-      l.clippingRegion = dsg3dRestrictLineToSphere(dgs3dClipLine,(0,0,0),1);
+      l.clippingRegion = dgs3dRestrictLineToSphere(dgs3dClipLine,(0,0,0),1);
 
       pP = join3d(P,Pinf,color->pointColor);
-      pP.clippingRegion = dsg3dRestrictLineToHalfSpace(dgs3dClipLine,(0,0,1,-1));
+      pP.clippingRegion = dgs3dRestrictLineToHalfSpace(dgs3dClipLine,(0,0,1,-1));
       pQ = join3d(Q,Pinf,color->pointColor);
-      pQ.clippingRegion = dsg3dRestrictLineToHalfSpace(dgs3dClipLine,(0,0,1,-1));
+      pQ.clippingRegion = dgs3dRestrictLineToHalfSpace(dgs3dClipLine,(0,0,1,-1));
       pX = join3d(X,Ppole,color->poincarePointColor);
-      pX.clippingRegion = dsg3dRestrictLineToSphere(dgs3dClipLine,(0,0,0),1);
+      pX.clippingRegion = dgs3dRestrictLineToSphere(dgs3dClipLine,(0,0,0),1);
       pY = join3d(Y,Ppole,color->poincarePointColor);
-      pY.clippingRegion = dsg3dRestrictLineToSphere(dgs3dClipLine,(0,0,0),1);
+      pY.clippingRegion = dgs3dRestrictLineToSphere(dgs3dClipLine,(0,0,0),1);
 
       poincareLine(P,Q):=(
         regional(M,a);
@@ -144,7 +144,7 @@
       poincareLine = dgs3dNewConic((P,Q)=>(
         poincareLine(P,Q)
       ),[X,Y],color->poincareLineColor);
-      poincareLine.clippingRegion = dsg3dRestrictSurfaceToSphere(dgs3dClipCurve,(0,0,0),1);
+      poincareLine.clippingRegion = dgs3dRestrictSurfaceToSphere(dgs3dClipCurve,(0,0,0),1);
 
       resetCoords():=(
         // TODO: replace with reset in cgl.cjs once implemented
