@@ -220,8 +220,8 @@
       render3d();
     </script>
 
-  <div>Stereographic Projection</div>
-  <div id="CSCanvas" style="border: 0px"></div>
+  <div style="height:5vh">Stereographic Projection</div>
+  <div id="CSCanvas" height = "515" width = "512" style="border: 0px; height: 70vh; width: 70vh"></div>
   <div>
     <button onclick="resetCoords()">Reset Rotation</button>
     <button onclick="resetPole()">Reset Pole</button>
@@ -253,8 +253,8 @@
         ports: [
           {
             id: "CSCanvas",
-            width: 512,
-            height: 512,
+            width: "parent",
+            height: "parent",
             transform: [{ visibleRect: [-3, -3, 3, 3] }],
           },
         ],
